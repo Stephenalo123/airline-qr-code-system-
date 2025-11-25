@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cabin Crew QR Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial,sans-serif;background:#f0f0f0;padding:20px;}
+.container{max-width:400px;margin:auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.1);}
+h2{text-align:center;}
+label{display:block;margin:10px 0 5px;}
+input, select{width:100%;padding:8px;margin-bottom:10px;border-radius:5px;border:1px solid #ccc;}
+button{width:100%;padding:10px;background:#007bff;color:#fff;border:none;border-radius:5px;font-size:16px;cursor:pointer;}
+#qr{display:block;margin:20px auto;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Cabin Crew QR Generator</h2>
+<label>Full Name</label><input type="text" id="name">
+<label>Position</label>
+<select id="position">
+<option value="Flight Attendant">Flight Attendant</option>
+<option value="Purser">Purser</option>
+<option value="Maintenance">Maintenance</option>
+</select>
+<label>Flight Number</label><input type="text" id="flight">
+<button onclick="generateQR()">Generate QR</button>
+<div id="qr"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+function generateQR(){
+    document.getElementById('qr').innerHTML = "";
+    const id = 'CREW_' + Math.random().toString(36).slice(2,6).toUpperCase();
+    const data = `ROLE=CABIN_CREW
+ID=${id}
+NAME=${document.getElementById('name').value}
+POSITION=${document.getElementById('position').value}
+FLIGHT=${document.getElementById('flight').value}`;
+    new QRCode(document.getElementById("qr"), {
+        text: data,
+        width: 200,
+        height: 200
+    });
+}
+</script>
+</body>
+</html>

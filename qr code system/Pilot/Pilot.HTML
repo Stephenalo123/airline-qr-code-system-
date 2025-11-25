@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pilot QR Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{font-family:Arial,sans-serif;background:#f0f0f0;padding:20px;}
+.container{max-width:400px;margin:auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.1);}
+h2{text-align:center;}
+label{display:block;margin:10px 0 5px;}
+input, select{width:100%;padding:8px;margin-bottom:10px;border-radius:5px;border:1px solid #ccc;}
+button{width:100%;padding:10px;background:#007bff;color:#fff;border:none;border-radius:5px;font-size:16px;cursor:pointer;}
+#qr{display:block;margin:20px auto;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Pilot QR Generator</h2>
+<label>Name</label><input type="text" id="name">
+<label>License</label>
+<select id="license">
+<option value="PPL">PPL</option>
+<option value="CPL">CPL</option>
+<option value="ATPL">ATPL</option>
+</select>
+<label>Flight Number</label><input type="text" id="flight">
+<label>Aircraft Registration</label><input type="text" id="registration">
+<label>License Expiry Date</label><input type="date" id="expiry">
+<button onclick="generateQR()">Generate QR</button>
+<div id="qr"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+function generateQR(){
+    const data = `ROLE=(PILOT)ID=(PILOT_${Math.random().toString(36).slice(2,5).toUpperCase()})NAME=(${document.getElementById('name').value})LICENSE=(${document.getElementById('license').value})FLIGHT=(${document.getElementById('flight').value})REGISTRATION=(${document.getElementById('registration').value})EXPIRY=(${document.getElementById('expiry').value})`;
+
+    document.getElementById('qr').innerHTML="";
+    new QRCode(document.getElementById("qr"), { text:data, width:200, height:200 });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flight Manager</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f0f0f0;padding:20px;}
+.container{max-width:800px;margin:auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.1);}
+h2{text-align:center;color:#003366;}
+label{display:block;margin:10px 0 5px;color:#003366;font-weight:bold;}
+input{width:100%;padding:8px;margin-bottom:10px;border-radius:5px;border:1px solid #ccc;}
+button{padding:8px 10px;background:#007bff;color:#fff;border:none;border-radius:5px;cursor:pointer;margin:2px;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #ccc;padding:8px;text-align:center;}
+th{background:#007bff;color:#fff;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Flight Manager</h2>
+
+<h3>Add Flight</h3>
+<label>Flight Number</label><input type="text" id="flightNum">
+<label>From</label><input type="text" id="flightFrom">
+<label>To</label><input type="text" id="flightTo">
+<button onclick="addFlight()">Add Flight</button>
+<button onclick="removeFlight()">Remove Flight</button>
+
+<h3>Scan QR / Passenger List</h3>
+<label>Paste QR Text</label>
+<textarea id="qrText" style="width:100%;height:80px;"></textarea>
+<button onclick="scanQR()">Scan QR</button>
+
+<table id="passengersTable">
+<tr><th>ID</th><th>Name</th><th>Role</th><th>Age/License/Position</th><th>Flight</th><th>From→To</th><th>Status</th><th>Action</th></tr>
+</table>
+</div>
+
+<script>
+let flights = {};
+
+function addFlight(){
+    const num = document.getElementById('flightNum').value.trim();
+    const from = document.getElementById('flightFrom').value.trim();
+    const to = document.getElementById('flightTo').value.trim();
+    if(!num || !from || !to){ alert('All flight fields required'); return;}
+    flights[num] = {from,to};
+    alert('Flight added: ' + num);
+}
+
+function removeFlight(){
+    const num = document.getElementById('flightNum').value.trim();
+    if(flights[num]){
+        delete flights[num];
+        alert('Flight removed: ' + num);
+    } else { alert('Flight not found'); }
+}
+
+function scanQR(){
+    const txt = document.getElementById('qrText').value.trim();
+    if(!txt){ alert('Paste QR text'); return;}
+    const data = {};
+    txt.split(/\r?\n/).forEach(line=>{
+        const idx=line.indexOf('=');
+        if(idx>-1){data[line.slice(0,idx).trim()]=line.slice(idx+1).trim();}
+    });
+    if(!data.ROLE || !data.ID){ alert('QR missing ROLE or ID'); return;}
+    const table = document.getElementById('passengersTable');
+    const tr = document.createElement('tr');
+    const route = flights[data.FLIGHT] ? flights[data.FLIGHT].from+'→'+flights[data.FLIGHT].to : '—';
+    let extra='—';
+    if(data.ROLE==='PASSENGER') extra=data.AGE||'N/A';
+    if(data.ROLE==='PILOT') extra=data.LICENSE||'N/A';
+    if(data.ROLE==='CABIN_CREW') extra=data.POSITION||'N/A';
+    tr.innerHTML=`<td>${data.ID}</td>
+<td>${data.NAME||'N/A'}</td>
+<td>${data.ROLE}</td>
+<td>${extra}</td>
+<td>${data.FLIGHT||'N/A'}</td>
+<td>${route}</td>
+<td>Not Boarded</td>
+<td>
+<button onclick="boardPassenger(this)">Board</button>
+<button onclick="cancelPassenger(this)">Cancel</button>
+</td>`;
+    table.appendChild(tr);
+    document.getElementById('qrText').value='';
+}
+
+function boardPassenger(btn){
+    const row=btn.parentElement.parentElement;
+    row.cells[6].innerText='Boarded';
+}
+
+function cancelPassenger(btn){
+    const row=btn.parentElement.parentElement;
+    row.parentElement.removeChild(row);
+}
+</script>
+</body>
+</html>

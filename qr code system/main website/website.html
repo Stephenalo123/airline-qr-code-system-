@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flight Manager</title>
+<style>
+body{font-family:Arial,sans-serif;background:#e6f0ff;margin:0;padding:0;}
+header{background:#007bff;color:#fff;padding:20px;text-align:center;font-size:24px;font-weight:bold;}
+.container{max-width:1200px;margin:20px auto;padding:20px;background:#fff;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.1);}
+h2{margin-top:0;color:#007bff;}
+input, select, button{padding:8px;margin:5px 0;border-radius:5px;border:1px solid #ccc;font-size:14px;}
+button{cursor:pointer;}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #ccc;padding:8px;text-align:center;}
+th{background:#007bff;color:#fff;}
+.removeBtn{background:#ff4d4d;color:#fff;border:none;padding:5px 8px;border-radius:5px;cursor:pointer;}
+#qrInput{width:100%;}
+</style>
+</head>
+<body>
+
+<header>Flight Manager</header>
+
+<div class="container">
+<h2>Create Flight</h2>
+<div class="flex">
+<input type="text" id="flightNum" placeholder="Flight Number">
+<input type="text" id="from" placeholder="From">
+<input type="text" id="to" placeholder="To">
+<input type="number" id="passengerCap" placeholder="Passengers">
+<input type="number" id="pilotCap" placeholder="Pilots">
+<input type="number" id="crewCap" placeholder="Cabin Crew">
+<button onclick="addFlight()">Add Flight</button>
+</div>
+
+<h2>Scan / Add QR</h2>
+<input type="text" id="qrInput" placeholder="Scan QR or paste here">
+<button onclick="scanQR()">Add Person</button>
+
+<h2>Flights</h2>
+<table id="flightsTable">
+<thead>
+<tr>
+<th>Flight</th><th>From</th><th>To</th><th>Passengers</th><th>Pilots</th><th>Crew</th><th>Remove Flight</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<h2>Scanned People</h2>
+<table id="peopleTable">
+<thead>
+<tr>
+<th>Role</th><th>Name</th><th>Flight</th><th>License/Position</th><th>Age</th><th>Remove</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<script>
+let flights = {};
+let people = [];
+
+function addFlight(){
+  const fn = document.getElementById('flightNum').value.trim();
+  const from = document.getElementById('from').value.trim();
+  const to = document.getElementById('to').value.trim();
+  const pax = parseInt(document.getElementById('passengerCap').value);
+  const pilots = parseInt(document.getElementById('pilotCap').value);
+  const crew = parseInt(document.getElementById('crewCap').value);
+
+  if(!fn || !from || !to || isNaN(pax)||isNaN(pilots)||isNaN(crew)){alert('Fill all fields'); return;}
+  if(flights[fn]){alert('Flight already exists'); return;}
+
+  flights[fn]={from,to,passengerCap:pax,pilotCap:pilots,crewCap:crew,currentPassengers:0,currentPilots:0,currentCrew:0};
+  document.getElementById('flightNum').value='';
+  document.getElementById('from').value='';
+  document.getElementById('to').value='';
+  document.getElementById('passengerCap').value='';
+  document.getElementById('pilotCap').value='';
+  document.getElementById('crewCap').value='';
+  renderFlights();
+}
+
+function renderFlights(){
+  const tbody = document.querySelector('#flightsTable tbody');
+  tbody.innerHTML='';
+  for(const f in flights){
+    const fl = flights[f];
+    const tr = document.createElement('tr');
+    tr.innerHTML=`<td>${f}</td>
+                  <td>${fl.from}</td>
+                  <td>${fl.to}</td>
+                  <td>${fl.currentPassengers}/${fl.passengerCap}</td>
+                  <td>${fl.currentPilots}/${fl.pilotCap}</td>
+                  <td>${fl.currentCrew}/${fl.crewCap}</td>
+                  <td><button class="removeBtn" onclick="removeFlight('${f}')">Remove</button></td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function removeFlight(flightNum){
+  people = people.filter(p=>p.FLIGHT!==flightNum);
+  delete flights[flightNum];
+  renderFlights();
+  renderPeople();
+}
+
+function scanQR(){
+  const txt=document.getElementById('qrInput').value.trim();
+  if(!txt){alert('Scan or paste QR');return;}
+  document.getElementById('qrInput').value='';
+  
+  // Parse QR: allow ROLE=(X)ID=(X)... etc
+  const regex=/(\w+)=\((.*?)\)/g;
+  const data={};
+  let match;
+  while(match=regex.exec(txt)){data[match[1].toUpperCase()]=match[2];}
+
+  if(!data.ROLE||!data.ID){alert('Missing ROLE or ID');return;}
+  if(!data.FLIGHT||!flights[data.FLIGHT]){alert('Flight not found');return;}
+
+  const fl = flights[data.FLIGHT];
+  if(data.ROLE==='PASSENGER'){
+    if(fl.currentPassengers>=fl.passengerCap){alert('Passenger capacity full');return;}
+    fl.currentPassengers++;
+  }else if(data.ROLE==='PILOT'){
+    if(fl.currentPilots>=fl.pilotCap){alert('Pilot capacity full');return;}
+    fl.currentPilots++;
+  }else if(data.ROLE==='CABIN_CREW'){
+    if(fl.currentCrew>=fl.crewCap){alert('Crew capacity full');return;}
+    fl.currentCrew++;
+  }else{alert('Unknown ROLE');return;}
+
+  people.push(data);
+  renderFlights();
+  renderPeople();
+}
+
+function renderPeople(){
+  const tbody = document.querySelector('#peopleTable tbody');
+  tbody.innerHTML='';
+  people.forEach((p,i)=>{
+    const tr = document.createElement('tr');
+    let extra='';
+    if(p.ROLE==='PILOT') extra=p.LICENSE||'';
+    if(p.ROLE==='CABIN_CREW') extra=p.POSITION||'';
+    if(p.ROLE==='PASSENGER') extra=p.AGE||'';
+    tr.innerHTML=`<td>${p.ROLE}</td>
+                  <td>${p.NAME}</td>
+                  <td>${p.FLIGHT}</td>
+                  <td>${extra}</td>
+                  <td>${p.AGE||''}</td>
+                  <td><button class="removeBtn" onclick="removePerson(${i})">Remove</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function removePerson(index){
+  const p = people[index];
+  const fl = flights[p.FLIGHT];
+  if(p.ROLE==='PASSENGER') fl.currentPassengers--;
+  else if(p.ROLE==='PILOT') fl.currentPilots--;
+  else if(p.ROLE==='CABIN_CREW') fl.currentCrew--;
+  people.splice(index,1);
+  renderFlights();
+  renderPeople();
+}
+</script>
+</body>
+</html>
